@@ -1,0 +1,468 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Home Control</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 22px;
+  background: #0b1220;
+  color: #f8fafc;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 950px;
+  margin: auto;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 28px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 27px;
+}
+
+.subtitle {
+  color: #94a3b8;
+  margin-top: 8px;
+}
+
+.connection {
+  background: #172337;
+  padding: 12px 16px;
+  border-radius: 20px;
+  color: #fbbf24;
+  font-size: 13px;
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.info {
+  background: #172337;
+  border: 1px solid #273449;
+  padding: 20px;
+  border-radius: 16px;
+}
+
+.info small {
+  color: #94a3b8;
+}
+
+.info h2 {
+  margin: 10px 0 0;
+  font-size: 23px;
+}
+
+.section-title {
+  margin: 28px 0 15px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.card {
+  background: #172337;
+  border: 1px solid #273449;
+  padding: 22px;
+  border-radius: 18px;
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.icon {
+  font-size: 30px;
+}
+
+.card h3 {
+  margin: 15px 0 7px;
+}
+
+.state {
+  color: #f87171;
+  font-weight: bold;
+}
+
+.state.active {
+  color: #4ade80;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+button {
+  border: 0;
+  padding: 12px 18px;
+  border-radius: 9px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  flex: 1;
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.on {
+  background: #16a34a;
+}
+
+.off {
+  background: #dc2626;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.allon {
+  background: #2563eb;
+}
+
+.alloff {
+  background: #475569;
+}
+
+footer {
+  text-align: center;
+  color: #64748b;
+  margin-top: 35px;
+  font-size: 13px;
+}
+
+@media(max-width: 550px) {
+  body {
+    padding: 15px;
+  }
+
+  h1 {
+    font-size: 23px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+  <div>
+    <h1>🏠 My Smart Home</h1>
+    <p class="subtitle">Home Automation Dashboard</p>
+  </div>
+
+  <div class="connection" id="connection">
+    Connecting to Firebase...
+  </div>
+</header>
+
+<div class="overview">
+
+  <div class="info">
+    <small>ESP32 STATUS</small>
+    <h2 id="deviceStatus">Checking...</h2>
+  </div>
+
+  <div class="info">
+    <small>ACTIVE RELAYS</small>
+    <h2 id="activeCount">0 / 4</h2>
+  </div>
+
+</div>
+
+<h2 class="section-title">Device Controls</h2>
+
+<div class="grid" id="relayGrid">
+
+  <div class="card">
+    <div class="icon">💡</div>
+    <h3>Light 1</h3>
+    <p id="state1" class="state">OFF</p>
+    <div class="controls">
+      <button class="on" id="on1"
+        onclick="controlRelay(1,true)" disabled>ON</button>
+      <button class="off" id="off1"
+        onclick="controlRelay(1,false)" disabled>OFF</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="icon">💡</div>
+    <h3>Light 2</h3>
+    <p id="state2" class="state">OFF</p>
+    <div class="controls">
+      <button class="on" id="on2"
+        onclick="controlRelay(2,true)" disabled>ON</button>
+      <button class="off" id="off2"
+        onclick="controlRelay(2,false)" disabled>OFF</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="icon">🌀</div>
+    <h3>Device 3</h3>
+    <p id="state3" class="state">OFF</p>
+    <div class="controls">
+      <button class="on" id="on3"
+        onclick="controlRelay(3,true)" disabled>ON</button>
+      <button class="off" id="off3"
+        onclick="controlRelay(3,false)" disabled>OFF</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="icon">🔌</div>
+    <h3>Device 4</h3>
+    <p id="state4" class="state">OFF</p>
+    <div class="controls">
+      <button class="on" id="on4"
+        onclick="controlRelay(4,true)" disabled>ON</button>
+      <button class="off" id="off4"
+        onclick="controlRelay(4,false)" disabled>OFF</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="actions">
+  <button class="allon" onclick="allRelays(true)" disabled>
+    ALL ON
+  </button>
+
+  <button class="alloff" onclick="allRelays(false)" disabled>
+    ALL OFF
+  </button>
+</div>
+
+<footer>
+  ESP32-S3 • Firebase Realtime Database • Smart Home
+</footer>
+
+</div>
+
+<script>
+
+// ===================================
+// FIREBASE CONFIGURATION
+// ===================================
+
+const firebaseConfig = {
+  apiKey: "PASTE_YOUR_FIREBASE_API_KEY_HERE",
+  authDomain: "relay-99350.firebaseapp.com",
+  databaseURL: "https://relay-99350-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "relay-99350"
+};
+
+// ===================================
+// INITIALIZE FIREBASE
+// ===================================
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.database();
+
+let ready = false;
+let relayStates = [false,false,false,false];
+
+function setConnection(message) {
+  document.getElementById("connection").innerText = message;
+}
+
+function enableControls(enabled) {
+  document.querySelectorAll("button").forEach(button => {
+    button.disabled = !enabled;
+  });
+}
+
+// ===================================
+// ANONYMOUS AUTHENTICATION
+// ===================================
+
+auth.signInAnonymously()
+.then(() => {
+
+  ready = true;
+
+  setConnection("🟢 Firebase Connected");
+
+  enableControls(true);
+
+  listenToRelays();
+  listenToDevice();
+
+})
+.catch(error => {
+
+  setConnection("🔴 Authentication Error");
+
+  console.error(error);
+
+});
+
+// ===================================
+// LISTEN TO RELAY CHANGES
+// ===================================
+
+function listenToRelays() {
+
+  for (let i = 1; i <= 4; i++) {
+
+    db.ref("home/relays/relay" + i + "/state")
+      .on("value", snapshot => {
+
+        const value = snapshot.val();
+
+        relayStates[i-1] = value === true;
+
+        const stateElement =
+          document.getElementById("state" + i);
+
+        stateElement.innerText =
+          relayStates[i-1] ? "ON" : "OFF";
+
+        stateElement.className =
+          relayStates[i-1] ? "state active" : "state";
+
+        updateActiveCount();
+
+      }, error => {
+
+        console.error("Relay listener error:", error);
+
+      });
+  }
+}
+
+// ===================================
+// UPDATE ACTIVE RELAY COUNT
+// ===================================
+
+function updateActiveCount() {
+
+  const count = relayStates.filter(Boolean).length;
+
+  document.getElementById("activeCount").innerText =
+    count + " / 4";
+}
+
+// ===================================
+// CONTROL INDIVIDUAL RELAY
+// ===================================
+
+async function controlRelay(number, state) {
+
+  if (!ready) return;
+
+  try {
+
+    await db.ref(
+      "home/relays/relay" + number + "/state"
+    ).set(state);
+
+  } catch(error) {
+
+    alert("Unable to control relay: " + error.message);
+
+  }
+}
+
+// ===================================
+// ALL RELAYS
+// ===================================
+
+async function allRelays(state) {
+
+  if (!ready) return;
+
+  try {
+
+    const updates = {};
+
+    for (let i = 1; i <= 4; i++) {
+
+      updates["relay" + i + "/state"] = state;
+
+    }
+
+    await db.ref("home/relays").update(updates);
+
+  } catch(error) {
+
+    alert("Command failed: " + error.message);
+
+  }
+}
+
+// ===================================
+// ESP32 ONLINE STATUS
+// ===================================
+
+function listenToDevice() {
+
+  db.ref("home/device").on("value", snapshot => {
+
+    const device = snapshot.val();
+
+    const online = device &&
+      device.online === true &&
+      typeof device.lastSeen === "number" &&
+      Date.now() - device.lastSeen < 30000;
+
+    document.getElementById("deviceStatus").innerText =
+      online ? "🟢 ONLINE" : "🔴 OFFLINE";
+
+  }, error => {
+
+    console.error("Device listener error:", error);
+
+  });
+}
+
+</script>
+
+</body>
+</html>
